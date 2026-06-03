@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        .main-container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 16px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 3fr 1fr;       
+            grid-template-rows: auto 1fr;         
+            gap: 20px;
+            min-height: 600px;                  
+        }
+
+        .grid-header {
+            grid-column: 1 / -1;                
+        }
+
+        .video-wrapper {
+            background: black;
+            border: 3px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #stream {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .control-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-panel h2 {
+            margin: 0 0 16px 0;
+            color: #c82333;
+        }
+
+        #wrong-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #wrong-list li {
+            padding: 12px 14px;
+            margin: 8px 0;
+            background: #fff5f5;
+            border-left: 5px solid #dc3545;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #wrong-list button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #wrong-list button:hover {
+            background: #c82333;
+        }
+
+        h1 { color: #333; margin: 0 0 8px 0; }
+        a { color: #007bff; font-weight: bold; text-decoration: none; }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        form label { width: 100%; margin-bottom: 4px; }
+        form select,
+        form input { flex: 1; min-width: 220px; }
+        form > div { white-space: nowrap; }
+
+        input, select, button {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover { background: #0056b3; }
+
+        @media (max-width: 1100px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr;
+            }
+            .grid-header { grid-column: 1; }
+            .video-wrapper { grid-row: 2; }
+            .control-panel { grid-row: 3; }
+            .video-wrapper { min-height: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+
+    <div class="header">
+        <h1>Parking Control</h1>
+        <a href="/zone">→ Налаштувати зелену зону паркування</a>
+    </div>
+
+    <div class="grid-container">
+
+        <div class="grid-header">
+            <form id="sourceForm">
+                <label>Джерело відео:</label>
+                <select name="source_type" id="source_type">
+                    <option value="1">Локальне відео</option>
+                    <option value="2">USB-камера</option>
+                    <option value="3">IP-камера (RTSP/HTTP)</option>
+                </select>
+                <input type="text" name="source_value" id="source_value"
+                       placeholder="Шлях / номер / RTSP URL" />
+                <div>
+                    <button type="button" onclick="startStream()">Запустити</button>
+                    <button type="button" onclick="stopStream()">Зупинити</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="video-wrapper">
+            <img id="stream" src="" alt="Відео потік">
+        </div>
+
+        <div class="control-panel">
+            <h2>Порушники</h2>
+            <ul id="wrong-list"></ul>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    function startStream() {
+        const type = document.getElementById('source_type').value;
+        const value = document.getElementById('source_value').value;
+
+        localStorage.setItem('last_source_type', type);
+        localStorage.setItem('last_source_value', value);
+
+        fetch('/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `source_type=${type}&source_value=${encodeURIComponent(value)}`
+        })
+        .then(r => r.text())
+        .then(msg => alert(msg))
+        .then(() => {
+            document.getElementById('stream').src = '/video_feed?' + new Date().getTime();
+        });
+    }
+
+    function stopStream() {
+        fetch('/stop', { method: 'POST' })
+        .then(r => r.text())
+        .then(msg => alert(msg))
+        .then(() => {
+            document.getElementById('stream').src = '';
+        });
+    }
+
+    function updateWrongList() {
+        fetch('/get_wrong_cars')
+        .then(r => r.json())
+        .then(data => {
+            const ul = document.getElementById('wrong-list');
+            ul.innerHTML = '';
+            if (data.length === 0) {
+                ul.innerHTML = '<li style="color:#666;">Немає порушників наразі</li>';
+            }
+            data.forEach(car => {
+                const li = document.createElement('li');
+                const minutes = Math.floor(car.time / 60);
+                const seconds = car.time % 60;
+                li.innerHTML = `
+                    <span>
+                        <strong>№${car.id}</strong><br>
+                        Час: ${minutes} хв ${seconds} с<br>
+                        Номер: ${car.plate}
+                    </span>
+                `;
+                const btn = document.createElement('button');
+                btn.innerText = 'Оштрафовано';
+                btn.onclick = () => {
+                    fetch('/mark_fined', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: car.id })
+                    })
+                    .then(() => updateWrongList());
+                };
+                li.appendChild(btn);
+                ul.appendChild(li);
+            });
+        })
+        .catch(err => console.error('Помилка оновлення списку:', err));
+    }
+
+    window.onload = function() {
+        if (localStorage.getItem('last_source_type')) {
+            document.getElementById('stream').src = '/video_feed?' + new Date().getTime();
+        }
+        updateWrongList();
+        setInterval(updateWrongList, 4000);  
+    };
+</script>
+
+</body>
+</html>

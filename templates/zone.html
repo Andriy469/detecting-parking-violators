@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Налаштування зеленої зони</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+        .container { max-width: 2000px; margin: auto; background: white; padding: 20px; border-radius: 10px; text-align: center; }
+        .preview-container {
+            position: relative;
+            display: inline-block;
+            margin: 20px auto;
+            border: 4px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 1920px;
+        }
+        canvas { display: block; width: 100%; height: auto; }
+        button { padding: 12px 24px; margin: 10px; background: #007bff; color: white; border: none; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Налаштування зеленої зони паркування</h1>
+    <p>Натискайте по черзі на точки, щоб обвести зелену зону.</p>
+
+    <div>
+        <button id="startDraw">Почати малювати</button>
+        <button id="clear">Очистити</button>
+        <button id="saveZone">Зберегти зону</button>
+        <a href="/" style="margin-left:30px; text-decoration:none; color:#007bff; font-size:16px;">← Повернутися до головної</a>
+    </div>    
+
+    <div class="preview-container">
+        <canvas id="canvas"></canvas>
+    </div>
+
+
+
+    <script src="/static/script.js"></script>
+</div>
+</body>
+</html>
